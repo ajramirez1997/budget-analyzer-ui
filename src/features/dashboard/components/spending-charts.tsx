@@ -90,7 +90,7 @@ export function MonthlySpendingChart({
             minTickGap={16}
           />
           <YAxis
-            width={48}
+            width={80}
             tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
             tickLine={false}
             axisLine={false}

@@ -1,5 +1,13 @@
 import { useState } from "react"
-import { ChevronDown, LogOut, MailCheck, Menu, UserRound } from "lucide-react"
+import {
+  ChevronDown,
+  LogOut,
+  MailCheck,
+  Menu,
+  Moon,
+  Sun,
+  UserRound,
+} from "lucide-react"
 import { NavLink, Navigate, Outlet, useNavigate } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -22,23 +30,39 @@ import {
 import { Brand } from "@/components/shared/brand"
 import { Breadcrumbs } from "@/components/shared/breadcrumbs"
 import { SidebarNav } from "@/components/shared/sidebar-nav"
+import { IconButtonWithTooltip } from "@/components/shared/icon-button-with-tooltip"
+import { NotificationBell } from "@/components/shared/notification-bell"
 import { useBreadcrumbs } from "@/app/use-breadcrumbs"
+import { useTheme } from "@/app/use-theme"
+import type { Theme } from "@/app/theme-context"
 import {
   useLogout,
   useRequestEmailVerification,
 } from "@/features/auth/hooks/use-auth"
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user"
+import { BudgetSelectionProvider } from "@/features/budgets/hooks/use-budget-selection"
 import type { User } from "@/features/auth/types/auth-types"
 import { ApiError } from "@/lib/api/client"
 import { displayNameForUser, initialsFromName } from "@/lib/auth/user-initials"
 
 /**
- * Shell for every workspace screen: sidebar, breadcrumbs, and the routed page.
- * Mirrors Laravel's `auth` middleware (pending session resolves to a redirect
- * to /login; other failures offer a retry) and the `verified` middleware
- * (unverified accounts are held at the verification gate instead of entering).
+ * Shell for every workspace screen: sidebar, breadcrumbs, and the routed page,
+ * wrapped in the workspace-wide budget selection (the header switcher writes
+ * it, pages read it). Mirrors Laravel's `auth` middleware (pending session
+ * resolves to a redirect to /login; other failures offer a retry) and the
+ * `verified` middleware (unverified accounts are held at the verification gate
+ * instead of entering).
  */
 export function AuthenticatedLayout() {
+  return (
+    <BudgetSelectionProvider>
+      <AuthenticatedLayoutShell />
+    </BudgetSelectionProvider>
+  )
+}
+
+/** Sidebar, breadcrumbs header, and routed page for a signed-in account. */
+function AuthenticatedLayoutShell() {
   const currentUser = useCurrentUser()
   const signOut = useLogout()
   const navigate = useNavigate()
@@ -170,6 +194,10 @@ export function AuthenticatedLayout() {
       <main className="min-w-0">
         <header className="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border bg-background/95 px-4 transition-[width,height] ease-linear sm:px-8">
           <Breadcrumbs breadcrumbs={breadcrumbs} />
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
+            <NotificationBell />
+          </div>
         </header>
         <div className="mx-auto max-w-7xl">
           {sessionMessage && (
@@ -293,7 +321,7 @@ function AccountMenu({
         <DropdownMenuItem asChild>
           <NavLink to="/profile" onClick={onNavigate}>
             <UserRound aria-hidden="true" />
-            Profile
+            Settings
           </NavLink>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -307,5 +335,36 @@ function AccountMenu({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/**
+ * Header button that cycles the theme light → dark → system. The icon shows
+ * the sun in dark mode and the moon in light mode, and the aria-label names
+ * what the next click switches to.
+ */
+function ThemeToggle() {
+  const { theme, resolvedTheme, setTheme } = useTheme()
+  const nextTheme: Theme = theme === "light" ? "dark" : theme === "dark" ? "system" : "light"
+  const actionLabel =
+    nextTheme === "dark"
+      ? "Switch to dark theme"
+      : nextTheme === "system"
+        ? "Switch to system theme"
+        : "Switch to light theme"
+
+  return (
+    <IconButtonWithTooltip
+      label={actionLabel}
+      variant="outline"
+      className="size-9"
+      onClick={() => setTheme(nextTheme)}
+    >
+      {resolvedTheme === "dark" ? (
+        <Sun aria-hidden="true" />
+      ) : (
+        <Moon aria-hidden="true" />
+      )}
+    </IconButtonWithTooltip>
   )
 }

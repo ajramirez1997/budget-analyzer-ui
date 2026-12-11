@@ -3,6 +3,8 @@ export interface Budget {
   name: string
   spending_limit: string
   currency: string
+  /** Null while the budget is active; set when it has been archived. */
+  archived_at: string | null
 }
 
 export interface BudgetSummary {
@@ -101,6 +103,11 @@ export interface UpdateBudgetRequest {
   name?: string
   spending_limit?: string
   currency?: string
+}
+
+/** Body of `POST /budgets/:id/move-expenses`. */
+export interface MoveBudgetExpensesRequest {
+  target_budget_id: string
 }
 
 export interface CreateCategoryRequest {

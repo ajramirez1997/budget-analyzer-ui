@@ -3,13 +3,12 @@ import { Link } from "react-router-dom"
 import {
   ArrowRight,
   Calculator,
-  Pencil,
-  Plus,
   ReceiptText,
   Wallet,
   WalletCards,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
 import {
   Card,
   CardContent,
@@ -17,16 +16,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { useDashboard } from "@/features/budgets/hooks/use-budgets"
+import { useBudgetSelection } from "@/features/budgets/hooks/budget-selection-context"
 import {
   Select,
   SelectContent,
@@ -34,18 +25,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  useCreateBudget,
-  useDashboard,
-  useUpdateBudget,
-} from "@/features/budgets/hooks/use-budgets"
-import { useCsrfToken } from "@/features/auth/hooks/use-csrf-token"
-import { ApiError } from "@/lib/api/client"
 import { formatCalendarDate, formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { CURRENCIES } from "@/lib/currency"
 import { CategoryIcon } from "@/components/shared/category-icon"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
+import { UpcomingRecurringStrip } from "@/features/dashboard/components/upcoming-recurring-strip"
 import type {
   Budget,
   DashboardRange,
@@ -59,42 +43,21 @@ const MonthlySpendingChart = lazy(() =>
   })),
 )
 
-type BudgetFormState = {
-  name: string
-  spending_limit: string
-  currency: string
-}
-
 /**
  * Renders the overview for the selected budget: summary cards, utilization
  * progress, per-category expense breakdown, and recent transactions. Without
- * any budget it still renders with zeroed summary figures and offers
- * "Set up budget".
+ * any budget it still renders with zeroed summary figures; budget selection
+ * and creation live in the header switcher and Settings.
  */
 export function DashboardPage() {
-  const csrfToken = useCsrfToken()
-  // `undefined` lets the API pick the newest budget until a budget is chosen
-  // here or created; the id doubles as the dashboard query key. The chart
-  // range scopes the trend graph and category breakdown together.
-  const [budgetId, setBudgetId] = useState<string | undefined>(undefined)
   const [range, setRange] = useState<DashboardRange>("year")
-  const [budgetOpen, setBudgetOpen] = useState(false)
   // Bumped to remount (and retry) the lazily loaded charts after a load error.
   const [chartRetryKey, setChartRetryKey] = useState(0)
-  // The dialog serves both "new budget" and "edit budget"; the mode decides
-  // whether saving creates a budget or patches the loaded one.
-  const [budgetDialogMode, setBudgetDialogMode] = useState<"create" | "edit">("create")
-  const [budgetForm, setBudgetForm] = useState<BudgetFormState>({
-    name: "",
-    spending_limit: "",
-    currency: "PHP",
-  })
-  const [formError, setFormError] = useState("")
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
+  // The workspace-wide selection from the header switcher; `undefined` lets
+  // the API pick the newest budget. The id doubles as the dashboard query key.
+  const { budgetId, setBudgetId } = useBudgetSelection()
 
   const { data, isLoading, error } = useDashboard(budgetId, range)
-  const createBudget = useCreateBudget(csrfToken)
-  const updateBudget = useUpdateBudget(csrfToken)
 
   const budget: Budget | null = data?.budget ?? null
   const summary = data?.summary ?? {
@@ -117,77 +80,6 @@ export function DashboardPage() {
       : summary.status === "warning"
         ? "bg-amber-500"
         : "bg-emerald-500"
-
-  // Resets the dialog form each time it opens: blank for a new budget, the
-  // current budget's values when editing, so editing starts from saved state.
-  const openBudgetDialog = (mode: "create" | "edit") => {
-    setBudgetDialogMode(mode)
-    setFormError("")
-    setFieldErrors({})
-    setBudgetForm(
-      mode === "edit" && budget
-        ? {
-            name: budget.name,
-            spending_limit: budget.spending_limit,
-            currency: budget.currency,
-          }
-        : { name: "", spending_limit: "", currency: "PHP" },
-    )
-    setBudgetOpen(true)
-  }
-
-  // Saves the budget via update in edit mode or create in create mode, and
-  // switches the dashboard to the budget it just saved; API field errors are
-  // mapped back onto the form inputs.
-  const submitBudget = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setFormError("")
-    setFieldErrors({})
-
-    try {
-      if (budgetDialogMode === "edit" && budget) {
-        await updateBudget.mutateAsync({
-          id: budget.id,
-          data: {
-            name: budgetForm.name,
-            spending_limit: budgetForm.spending_limit,
-            currency: budgetForm.currency,
-          },
-        })
-      } else {
-        const created = await createBudget.mutateAsync({
-          name: budgetForm.name,
-          spending_limit: budgetForm.spending_limit,
-          currency: budgetForm.currency,
-        })
-
-        setBudgetId(created.id)
-      }
-
-      setBudgetOpen(false)
-    } catch (submissionError) {
-      if (submissionError instanceof ApiError) {
-        setFieldErrors(submissionError.fieldErrors)
-
-        const budgetError =
-          submissionError.fieldErrors.name?.[0] ??
-          submissionError.fieldErrors.currency?.[0] ??
-          submissionError.fieldErrors.spending_limit?.[0]
-
-        if (budgetError) {
-          setFormError(budgetError)
-
-          return
-        }
-      }
-
-      setFormError(
-        submissionError instanceof Error
-          ? submissionError.message
-          : "Unable to save the budget.",
-      )
-    }
-  }
 
   // Skeleton layout shown while the dashboard aggregate loads.
   if (isLoading) {
@@ -233,14 +125,18 @@ export function DashboardPage() {
             {budget?.name ?? "Dashboard"}
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {availableBudgets.length > 0 && (
+        {availableBudgets.length > 0 && (
+          <div className="grid gap-2">
+            <Label htmlFor="dashboard-budget">Budget</Label>
             <Select
               value={budgetId ?? budget?.id ?? ""}
-              onValueChange={setBudgetId}
-              disabled={availableBudgets.length < 2}
+              onValueChange={(value) => setBudgetId(value)}
             >
-              <SelectTrigger className="w-40" aria-label="Select budget">
+              <SelectTrigger
+                id="dashboard-budget"
+                className="w-56"
+                aria-label="Select budget"
+              >
                 <SelectValue placeholder="Select budget" />
               </SelectTrigger>
               <SelectContent>
@@ -251,104 +147,8 @@ export function DashboardPage() {
                 ))}
               </SelectContent>
             </Select>
-          )}
-          {budget && (
-            <Button variant="outline" onClick={() => openBudgetDialog("edit")}>
-              <Pencil aria-hidden="true" />
-              Edit budget
-            </Button>
-          )}
-          <Dialog open={budgetOpen} onOpenChange={setBudgetOpen}>
-            <Button onClick={() => openBudgetDialog("create")}>
-              <Plus aria-hidden="true" />
-              {budget ? "New budget" : "Set up budget"}
-            </Button>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>
-                  {budgetDialogMode === "edit" ? "Edit budget" : "New budget"}
-                </DialogTitle>
-                <DialogDescription>
-                  Set the spending limit for this budget.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={submitBudget} className="grid gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="budget-name">Name</Label>
-                  <Input
-                    id="budget-name"
-                    required
-                    maxLength={100}
-                    placeholder="e.g. Monthly budget"
-                    value={budgetForm.name}
-                    onChange={(event) =>
-                      setBudgetForm({ ...budgetForm, name: event.target.value })
-                    }
-                    aria-invalid={Boolean(fieldErrors.name)}
-                  />
-                  {fieldErrors.name?.[0] && (
-                    <p className="text-sm text-red-600">{fieldErrors.name[0]}</p>
-                  )}
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="spending_limit">Spending budget</Label>
-                  <Input
-                    id="spending_limit"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={budgetForm.spending_limit}
-                    onChange={(event) =>
-                      setBudgetForm({
-                        ...budgetForm,
-                        spending_limit: event.target.value,
-                      })
-                    }
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="currency">Currency</Label>
-                  <Select
-                    value={budgetForm.currency}
-                    onValueChange={(value) =>
-                      setBudgetForm({ ...budgetForm, currency: value })
-                    }
-                  >
-                    <SelectTrigger id="currency" className="w-full">
-                      <SelectValue placeholder="Select a currency" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CURRENCIES.map((option) => (
-                        <SelectItem key={option.code} value={option.code}>
-                          {option.code} â€” {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {formError && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {formError}
-                  </p>
-                )}
-                <DialogFooter>
-                  <Button
-                    type="submit"
-                    disabled={createBudget.isPending || updateBudget.isPending}
-                  >
-                    {(createBudget.isPending || updateBudget.isPending) && (
-                      <span
-                        className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {budgetDialogMode === "edit" ? "Save changes" : "Create budget"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -515,6 +315,9 @@ export function DashboardPage() {
         </Card>
       </div>
 
+      {/* Recurring rules due soon (or overdue), shown above recent activity. */}
+      <UpcomingRecurringStrip />
+
       <Card className="gap-5">
         <CardHeader className="sm:flex-row sm:items-center sm:justify-between">
           <div className="grid gap-1.5">
@@ -550,7 +353,7 @@ export function DashboardPage() {
                       {transaction.merchant_name || transaction.description}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {transaction.category?.name} Â·{" "}
+                      {transaction.category?.name} ·{" "}
                       {formatCalendarDate(transaction.transaction_date)}
                     </p>
                   </div>

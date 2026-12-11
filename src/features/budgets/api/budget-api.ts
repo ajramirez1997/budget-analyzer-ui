@@ -6,6 +6,7 @@ import type {
   DashboardRange,
   CreateBudgetRequest,
   UpdateBudgetRequest,
+  MoveBudgetExpensesRequest,
   CreateCategoryRequest,
   UpdateCategoryRequest,
   CategoryDeleteResponse,
@@ -78,12 +79,49 @@ export async function updateBudget(id: string, data: UpdateBudgetRequest, csrfTo
 
 /**
  * `DELETE /budgets/:id` — removes a budget; the API refuses (422) while
- * transactions still reference it.
+ * transactions still reference it or when it is the account's last budget.
  */
 export async function deleteBudget(id: string, csrfToken: string): Promise<void> {
   return apiRequest<void>(`/budgets/${id}`, {
     method: "DELETE",
     headers: { "X-CSRF-Token": csrfToken },
+  })
+}
+
+/**
+ * `POST /budgets/:id/archive` — archives a budget instead of deleting it; the
+ * API refuses (422) when the budget still has transactions or is the last
+ * active one.
+ */
+export async function archiveBudget(id: string, csrfToken: string): Promise<void> {
+  return apiRequest<void>(`/budgets/${id}/archive`, {
+    method: "POST",
+    headers: { "X-CSRF-Token": csrfToken },
+  })
+}
+
+/** `POST /budgets/:id/restore` — returns an archived budget to active use. */
+export async function restoreBudget(id: string, csrfToken: string): Promise<Budget> {
+  return apiRequest<Budget>(`/budgets/${id}/restore`, {
+    method: "POST",
+    headers: { "X-CSRF-Token": csrfToken },
+  })
+}
+
+/**
+ * `POST /budgets/:id/move-expenses` — moves every expense to the target
+ * budget and deletes the source; the target must exist, differ from the
+ * source, and be active.
+ */
+export async function moveBudgetExpenses(
+  id: string,
+  data: MoveBudgetExpensesRequest,
+  csrfToken: string,
+): Promise<void> {
+  return apiRequest<void>(`/budgets/${id}/move-expenses`, {
+    method: "POST",
+    headers: { "X-CSRF-Token": csrfToken },
+    body: JSON.stringify(data),
   })
 }
 

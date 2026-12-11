@@ -4,6 +4,9 @@
  * calendar date, so API values always render as-is rather than shifting days.
  */
 export function formatCalendarDate(value: string): string {
+    if (typeof value !== 'string') {
+        return String(value ?? '')
+    }
     const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/)
 
     if (!match) {

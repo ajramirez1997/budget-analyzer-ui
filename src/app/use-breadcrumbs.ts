@@ -5,12 +5,13 @@ const breadcrumbMap: Record<string, BreadcrumbItemType[]> = {
   "/": [{ title: "Dashboard", href: "/dashboard" }],
   "/dashboard": [{ title: "Dashboard", href: "/dashboard" }],
   "/categories": [{ title: "Categories", href: "/categories" }],
+  "/recurring": [{ title: "Recurring", href: "/recurring" }],
   "/transactions": [{ title: "Transactions", href: "/transactions" }],
   "/transactions/new": [
     { title: "Transactions", href: "/transactions" },
     { title: "New expense", href: "/transactions/new" },
   ],
-  "/profile": [{ title: "Profile settings", href: "/profile" }],
+  "/profile": [{ title: "Settings", href: "/profile" }],
   "/maintenance/users": [{ title: "Users", href: "/maintenance/users" }],
   "/maintenance/users/new": [
     { title: "Users", href: "/maintenance/users" },

@@ -5,6 +5,7 @@ import './index.css'
 import App from '@/app/app'
 import { ThemeProvider } from '@/app/theme-provider'
 import { AuthProvider } from '@/features/auth/hooks/auth-provider'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 // No automatic retries: API errors (validation, auth) surface immediately to
 // the user; window focus refetch keeps the current user fresh.
@@ -22,7 +23,9 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <App />
+          <TooltipProvider>
+            <App />
+          </TooltipProvider>
         </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>

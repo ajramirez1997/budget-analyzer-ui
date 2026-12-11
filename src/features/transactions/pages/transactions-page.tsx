@@ -161,6 +161,8 @@ export function TransactionsPage() {
                         <span className="grid min-w-0 flex-1 gap-0">
                           <span className="truncate font-medium">{transaction.description}</span>
                           <span className="truncate text-sm text-muted-foreground">
+                            {transaction.budget?.name}
+                            {" · "}
                             {transaction.category?.name ?? "Uncategorized"}
                             {" · "}
                             {formatCalendarDate(transaction.transaction_date)}

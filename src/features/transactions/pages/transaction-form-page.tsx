@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { DateField } from "@/components/ui/date-field"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -34,20 +35,12 @@ import {
   formatMoney,
   getLocalDateString,
 } from "@/lib/format"
+import { PAYMENT_METHODS } from "@/lib/payment-methods"
 import type {
   FormOptions,
   Transaction,
   TransactionItemInput,
 } from "@/features/transactions/types/transaction-types"
-
-const PAYMENT_METHODS = [
-  "Cash",
-  "Debit Card",
-  "Credit Card",
-  "Bank Transfer",
-  "E-wallet",
-  "Other",
-]
 
 type TransactionFormState = {
   budget_id: string
@@ -456,9 +449,8 @@ function TransactionForm({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid min-w-0 gap-2">
                   <Label htmlFor="date">Purchase date</Label>
-                  <Input
+                  <DateField
                     id="date"
-                    type="date"
                     value={formData.transaction_date}
                     onChange={(event) =>
                       setFormData((current) => ({

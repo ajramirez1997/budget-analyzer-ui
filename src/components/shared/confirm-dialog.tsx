@@ -18,6 +18,8 @@ type ConfirmDialogProps = {
   title: string
   /** What the action does and why it needs confirming. */
   description: string
+  /** Optional icon for the rose-tinted square above the title (e.g. Trash2). */
+  icon?: React.ReactNode
   /** Label for the confirming button; defaults to "Confirm". */
   confirmLabel?: string
   /** Label for the dismissing button; defaults to "Cancel". */
@@ -30,13 +32,15 @@ type ConfirmDialogProps = {
 
 /**
  * Reusable in-app replacement for `window.confirm`: renders the trigger and
- * opens a modal confirmation with a destructive confirm button, keeping
- * focus, Escape, and screen-reader semantics handled by the alert dialog.
+ * opens a modal confirmation with a rose-tinted icon square above the title,
+ * a destructive confirm button, and an outline cancel, keeping focus, Escape,
+ * and screen-reader semantics handled by the alert dialog.
  */
 export function ConfirmDialog({
   trigger,
   title,
   description,
+  icon,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   onConfirm,
@@ -47,8 +51,15 @@ export function ConfirmDialog({
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          {icon && (
+            <span className="mb-1 grid size-10 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+              {icon}
+            </span>
+          )}
+          <AlertDialogTitle className="text-lg font-semibold">{title}</AlertDialogTitle>
+          <AlertDialogDescription className="text-muted-foreground">
+            {description}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>

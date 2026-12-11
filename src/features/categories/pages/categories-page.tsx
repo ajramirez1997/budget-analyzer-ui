@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label"
 import { CategoryIcon } from "@/components/shared/category-icon"
 import { getCategoryIcon } from "@/components/shared/category-icon-registry"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
+import { IconButtonWithTooltip } from "@/components/shared/icon-button-with-tooltip"
 import {
   useCategories,
   useCreateCategory,
@@ -255,9 +256,12 @@ export function CategoriesPage() {
             role="alert"
             className="px-6 text-sm text-destructive"
           >
-            {deleteCategory.error instanceof Error
-              ? deleteCategory.error.message
-              : "Unable to delete the category."}
+            {deleteCategory.error instanceof ApiError &&
+            deleteCategory.error.fieldErrors.category?.[0]
+              ? deleteCategory.error.fieldErrors.category[0]
+              : deleteCategory.error instanceof Error
+                ? deleteCategory.error.message
+                : "Unable to delete the category."}
           </p>
         )}
         <CardContent className="divide-y divide-border">
@@ -291,29 +295,26 @@ export function CategoriesPage() {
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  type="button"
+                <IconButtonWithTooltip
+                  label="Edit category"
                   variant="ghost"
-                  size="icon"
                   className="text-muted-foreground hover:text-foreground"
                   onClick={() => openEdit(category)}
-                  aria-label={`Edit ${category.name}`}
                 >
                   <Pencil aria-hidden="true" />
-                </Button>
+                </IconButtonWithTooltip>
                 <ConfirmDialog
                   trigger={
-                    <Button
-                      type="button"
+                    <IconButtonWithTooltip
+                      label="Delete category"
                       variant="ghost"
-                      size="icon"
                       className="text-muted-foreground hover:text-destructive"
-                      aria-label={`Delete ${category.name}`}
                       disabled={deleteCategory.isPending}
                     >
                       <Trash2 aria-hidden="true" />
-                    </Button>
+                    </IconButtonWithTooltip>
                   }
+                  icon={<Trash2 className="size-5" aria-hidden="true" />}
                   title={`Delete "${category.name}"?`}
                   description="Categories already used by expenses will be archived instead."
                   confirmLabel="Delete"

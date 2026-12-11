@@ -1,4 +1,4 @@
-import { LayoutDashboard, ReceiptText, Tags } from "lucide-react"
+import { LayoutDashboard, ReceiptText, Repeat, Tags, CreditCard } from "lucide-react"
 import { NavLink } from "@/components/ui/nav-link"
 import { cn } from "@/lib/utils"
 
@@ -11,7 +11,17 @@ const mainNavItems = [
   {
     title: "Transactions",
     href: "/transactions",
+    icon: CreditCard,
+  },
+  {
+    title: "Receipts",
+    href: "/receipts",
     icon: ReceiptText,
+  },
+  {
+    title: "Recurring",
+    href: "/recurring",
+    icon: Repeat,
   },
   {
     title: "Categories",
