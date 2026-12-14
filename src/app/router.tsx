@@ -17,6 +17,10 @@ import { UserFormPage } from "@/features/admin/pages/user-form-page"
 import { ReceiptsPage } from "@/features/receipts/pages/ReceiptsPage"
 import { ReceiptUploadPage } from "@/features/receipts/pages/ReceiptUploadPage"
 import { ReceiptReviewPage } from "@/features/receipts/pages/ReceiptReviewPage"
+import { PriceWatchPage } from "@/features/price-watch/pages/price-watch-page"
+import { ReportsPage } from "@/features/reports/pages/reports-page"
+import { PrivacyPage } from "@/features/legal/pages/privacy-page"
+import { TermsPage } from "@/features/legal/pages/terms-page"
 
 /**
  * Application routes, mirroring the Laravel/Inertia page map: guest routes
@@ -35,6 +39,13 @@ export const router = createBrowserRouter([
     ],
   },
   {
+    // Legal pages: standalone so they work signed in or out (no redirect).
+    children: [
+      { path: "/privacy", element: <PrivacyPage /> },
+      { path: "/terms", element: <TermsPage /> },
+    ],
+  },
+  {
     element: <AuthenticatedLayout />,
     children: [
       { path: "/", element: <DashboardPage /> },
@@ -46,6 +57,8 @@ export const router = createBrowserRouter([
       { path: "/receipts/:receiptId/review", element: <ReceiptReviewPage /> },
       { path: "/transactions", element: <TransactionsPage /> },
       { path: "/transactions/new", element: <TransactionFormPage /> },
+      { path: "/price-watch", element: <PriceWatchPage /> },
+      { path: "/reports", element: <ReportsPage /> },
       { path: "/transactions/:id/edit", element: <TransactionFormPage /> },
       { path: "/profile", element: <ProfilePage /> },
       { path: "/maintenance/users", element: <UsersPage /> },

@@ -6,6 +6,8 @@ import {
   deleteAdminUser,
   getAdminUser,
   getAdminUsers,
+  purgeAdminUser,
+  restoreAdminUser,
   setAdminUserActive,
   updateAdminUser,
   type AdminUserInput,
@@ -129,6 +131,39 @@ export function useSetAdminUserActive() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: adminUsersQueryKey }),
         queryClient.invalidateQueries({ queryKey: [...adminUserQueryKey, variables.id] }),
+      ])
+    },
+  })
+}
+
+/** Mutates `POST /admin/users/:id/restore`; reactivates a pending-deletion account. */
+export function useRestoreAdminUser() {
+  const queryClient = useQueryClient()
+  const { requireCsrfToken } = useAuthContext()
+  const handleSessionError = useSessionGuard()
+
+  return useMutation({
+    mutationFn: (id: string) => restoreAdminUser(id, requireCsrfToken()),
+    onError: handleSessionError,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: adminUsersQueryKey })
+    },
+  })
+}
+
+/** Mutates `DELETE /admin/users/:id/purge`; permanently erases a pending-deletion account. */
+export function usePurgeAdminUser() {
+  const queryClient = useQueryClient()
+  const { requireCsrfToken } = useAuthContext()
+  const handleSessionError = useSessionGuard()
+
+  return useMutation({
+    mutationFn: (id: string) => purgeAdminUser(id, requireCsrfToken()),
+    onError: handleSessionError,
+    onSuccess: async (_result, id) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminUsersQueryKey }),
+        queryClient.removeQueries({ queryKey: [...adminUserQueryKey, id] }),
       ])
     },
   })

@@ -44,6 +44,9 @@ import { IconButtonWithTooltip } from "@/components/shared/icon-button-with-tool
 import { PasswordInput } from "@/features/auth/components/password-input"
 import { VerificationNotice } from "@/features/auth/components/verification-notice"
 import { useChangePassword, useUpdateProfile } from "@/features/auth/hooks/use-auth"
+import { Switch } from "@/components/ui/switch"
+import { Link as RouterLink } from "react-router-dom"
+import { DeleteAccountCard } from "@/features/profile/components/delete-account-card"
 import {
   changePasswordSchema,
   type ChangePasswordFormValues,
@@ -304,6 +307,33 @@ export function ProfilePage() {
       <VerificationNotice user={user} />
 
       <Card>
+        <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="grid gap-1.5">
+            <CardTitle className="text-base">Price sharing</CardTitle>
+            <CardDescription>
+              Contribute anonymized item prices (name, price, merchant, month) so
+              nearby shoppers can spot discounts. Never links to you or your budget.
+            </CardDescription>
+          </div>
+          <Switch
+            checked={user.share_prices}
+            disabled={updateProfile.isPending}
+            onCheckedChange={(checked) => {
+              updateProfile.mutate(
+                { name: user.name, email: user.email, share_prices: checked },
+                {
+                  onError: () => {
+                    setProfileSuccessMessage(null)
+                  },
+                },
+              )
+            }}
+            aria-label="Share item prices anonymously"
+          />
+        </CardHeader>
+      </Card>
+
+      <Card>
         <CardHeader>
           <CardTitle className="text-base">Profile details</CardTitle>
           <CardDescription>
@@ -362,8 +392,9 @@ export function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Budgets and the password form sit side by side on wide screens. */}
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      {/* Budgets, password form, and legal cards sit side by side on wide
+          screens, stretching to equal heights per row. */}
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
         <Card>
           <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="grid gap-1.5">
@@ -550,6 +581,35 @@ export function ProfilePage() {
                 {changePassword.isPending ? "Updating password..." : "Update password"}
               </Button>
             </form>
+          </CardContent>
+        </Card>
+
+        <DeleteAccountCard email={user.email} />
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Legal</CardTitle>
+            <CardDescription>
+              The rules and privacy practices that govern your account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid content-center gap-2 text-sm">
+            <RouterLink
+              to="/terms"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-6 items-center font-medium text-foreground underline-offset-2 hover:underline"
+            >
+              Terms of Service
+            </RouterLink>
+            <RouterLink
+              to="/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-6 items-center font-medium text-foreground underline-offset-2 hover:underline"
+            >
+              Privacy Policy
+            </RouterLink>
           </CardContent>
         </Card>
       </div>

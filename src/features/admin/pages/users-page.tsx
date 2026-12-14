@@ -17,14 +17,17 @@ import { Card, CardContent } from "@/components/ui/card"
 import {
   useAdminUsers,
   useDeleteAdminUser,
+  usePurgeAdminUser,
+  useRestoreAdminUser,
   useSetAdminUserActive,
 } from "@/features/admin/hooks/use-admin-users"
+import { AdminSettingsCard } from "@/features/admin/components/admin-settings-card"
 import type { User } from "@/features/auth/types/auth-types"
 import { ApiError } from "@/lib/api/client"
 
 type UserAction = {
   user: User
-  action: "delete" | "activate" | "deactivate"
+  action: "delete" | "activate" | "deactivate" | "restore" | "purge"
 }
 
 /**
@@ -38,6 +41,8 @@ export function UsersPage() {
   const [pageSize, setPageSize] = useState(25)
   const users = useAdminUsers(page, pageSize, currentUser.role === "admin")
   const deleteUser = useDeleteAdminUser()
+  const restoreUser = useRestoreAdminUser()
+  const purgeUser = usePurgeAdminUser()
   const setUserActive = useSetAdminUserActive()
   const location = useLocation()
   const [pendingAction, setPendingAction] = useState<UserAction | null>(null)
@@ -45,13 +50,13 @@ export function UsersPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(initialMessage ?? null)
   const totalItems = users.data?.pagination.total_items ?? 0
   const totalPages = Math.max(users.data?.pagination.total_pages ?? 1, 1)
-  const isActionPending = deleteUser.isPending || setUserActive.isPending
+  const isActionPending = deleteUser.isPending || setUserActive.isPending || restoreUser.isPending || purgeUser.isPending
 
   if (currentUser.role !== "admin") {
     return <Navigate to="/dashboard" replace />
   }
 
-  // Opens the confirmation dialog for the chosen delete/activate/deactivate action.
+  // Opens the confirmation dialog for the chosen user action.
   const handleAction = (user: User, action: UserAction["action"]) => {
     setPendingAction({ user, action })
   }
@@ -69,9 +74,13 @@ export function UsersPage() {
       setSuccessMessage(
         action === "delete"
           ? "User deleted."
-          : action === "activate"
-            ? "User activated."
-            : "User deactivated.",
+          : action === "restore"
+            ? "Account restored Ã¢â‚¬â€ the user can sign in again."
+            : action === "purge"
+              ? "Account permanently erased."
+              : action === "activate"
+                ? "User activated."
+                : "User deactivated.",
       )
       if (action === "delete" && users.data?.users.length === 1 && page > 1) {
         setPage((currentPage) => currentPage - 1)
@@ -80,6 +89,16 @@ export function UsersPage() {
 
     if (action === "delete") {
       deleteUser.mutate(user.id, { onSuccess })
+      return
+    }
+
+    if (action === "restore") {
+      restoreUser.mutate(user.id, { onSuccess })
+      return
+    }
+
+    if (action === "purge") {
+      purgeUser.mutate(user.id, { onSuccess })
       return
     }
 
@@ -102,6 +121,8 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
+      <AdminSettingsCard />
+
       <section className="space-y-4 sm:flex sm:items-end sm:justify-between sm:space-y-0">
         <div>
           <p className="text-sm font-medium text-primary">Maintenance</p>
@@ -346,7 +367,7 @@ export function UsersPage() {
                 ? "Showing 0 users"
                 : users.data.users.length === 0
                   ? `Showing 0 of ${totalItems} users`
-                  : `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, totalItems)} of ${totalItems} users`}
+                  : `Showing ${(page - 1) * pageSize + 1}Ã¢â‚¬â€œ${Math.min(page * pageSize, totalItems)} of ${totalItems} users`}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="users-page-size" className="text-sm text-muted-foreground">

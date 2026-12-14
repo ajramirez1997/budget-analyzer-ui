@@ -66,10 +66,21 @@ export function updateProfile(
   })
 }
 
-/** `POST /auth/logout` — revokes the current session cookie. */
+/** `POST /auth/logout` - revokes the current session cookie. */
 export function logout(csrfToken: string): Promise<EmptyData> {
   return apiRequest("/auth/logout", {
     method: "POST",
+    headers: { "X-CSRF-Token": csrfToken },
+  })
+}
+
+/**
+ * `DELETE /auth/me` - self-service account deletion: locks the account,
+ * kills every session, and schedules data purge after 60 days.
+ */
+export function deleteOwnAccount(csrfToken: string): Promise<EmptyData> {
+  return apiRequest("/auth/me", {
+    method: "DELETE",
     headers: { "X-CSRF-Token": csrfToken },
   })
 }

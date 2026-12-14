@@ -1,4 +1,4 @@
-﻿import { zodResolver } from "@hookform/resolvers/zod"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { Link, useNavigate } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
@@ -29,10 +29,19 @@ export function RegisterPage() {
   })
 
   // Maps API error statuses to user-facing copy; field errors are listed
-  // under the banner and the requestId supports support-desk tracing.
-  const submit = handleSubmit((values) => {
-    registration.mutate(values, { onSuccess: () => navigate("/", { replace: true }) })
-  })
+  // under the banner and the requestId supports support-desk tracing. The
+  // consent checkboxes gate submission locally — the API only needs the
+  // account fields.
+  const submit = handleSubmit(
+    ({
+      ageConfirmed: _age,
+      termsAccepted: _terms,
+      confirmPassword: _confirm,
+      ...account
+    }) => {
+      registration.mutate(account, { onSuccess: () => navigate("/", { replace: true }) })
+    },
+  )
   const apiError = registration.error instanceof ApiError ? registration.error : undefined
   const fieldErrors = apiError?.fieldErrors ?? {}
   const errorMessage = apiError?.status === 422
@@ -115,9 +124,67 @@ export function RegisterPage() {
               registration={register("password")}
               error={errors.password?.message ?? fieldErrors.password?.[0]}
             />
+            <PasswordInput
+              id="register-confirm-password"
+              label="Confirm password"
+              autoComplete="new-password"
+              registration={register("confirmPassword")}
+              error={
+                errors.confirmPassword?.message ?? fieldErrors.confirmPassword?.[0]
+              }
+            />
             <p className="-mt-3 text-xs leading-5 text-muted-foreground">
-              Use 12â€“128 characters. Your password is never stored by this frontend.
+              Use 12-128 characters. Your password is never stored by this frontend.
             </p>
+
+            <div className="grid gap-2 rounded-lg border border-border bg-muted/30 p-3">
+              <div className="flex items-start gap-2">
+                <input
+                  id="register-age"
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-[var(--primary)]"
+                  aria-invalid={Boolean(errors.ageConfirmed)}
+                  {...register("ageConfirmed")}
+                />
+                <label htmlFor="register-age" className="text-sm leading-5">
+                  I confirm I am at least 18 years old
+                </label>
+              </div>
+              {errors.ageConfirmed?.message && (
+                <p className="text-sm text-destructive">{errors.ageConfirmed.message}</p>
+              )}
+              <div className="flex items-start gap-2">
+                <input
+                  id="register-terms"
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-[var(--primary)]"
+                  aria-invalid={Boolean(errors.termsAccepted)}
+                  {...register("termsAccepted")}
+                />
+                <label htmlFor="register-terms" className="text-sm leading-5">
+                  I agree to the{" "}
+                  <Link
+                    to="/terms"
+                    target="_blank"
+                    className="font-medium text-foreground underline-offset-2 hover:underline"
+                  >
+                    Terms of Service
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    to="/privacy"
+                    target="_blank"
+                    className="font-medium text-foreground underline-offset-2 hover:underline"
+                  >
+                    Privacy Policy
+                  </Link>
+                </label>
+              </div>
+              {errors.termsAccepted?.message && (
+                <p className="text-sm text-destructive">{errors.termsAccepted.message}</p>
+              )}
+            </div>
+
             <Button type="submit" className="h-11 w-full" disabled={registration.isPending}>
               {registration.isPending ? "Creating account..." : "Create account"}
             </Button>

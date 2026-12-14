@@ -298,7 +298,7 @@ function ReceiptRow({ receipt, discardPending, retryPending, onOpen, onDiscard, 
 
   const dateValue = receipt.extracted_data?.date ?? receipt.uploaded_at
   const metaParts = [
-    dateValue ? formatCalendarDate(dateValue.slice(0, 10)) : null,
+    dateValue ? formatCalendarDate(dateValue) : null,
     receipt.extracted_data?.total
       ? formatMoney(receipt.extracted_data.total, receipt.extracted_data.currency ?? "PHP")
       : null,

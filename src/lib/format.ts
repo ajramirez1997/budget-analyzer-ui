@@ -1,13 +1,32 @@
 /**
- * Formats a `YYYY-MM-DD` date string (as returned by the Rust API) for display,
- * e.g. "Jan 5, 2026". Returns the input unchanged when it is not a real
- * calendar date, so API values always render as-is rather than shifting days.
+ * Formats a date for display, e.g. "Jan 5, 2026".
+ *
+ * Plain `YYYY-MM-DD` values (printed receipt dates) format literally, so no
+ * timezone can shift the day. Full UTC timestamps (like `uploaded_at`) convert
+ * to the viewer's local date first. Returns the input unchanged when it is not
+ * a real calendar date, so API values always render as-is rather than shifting.
  */
 export function formatCalendarDate(value: string): string {
     if (typeof value !== 'string') {
         return String(value ?? '')
     }
-    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/)
+
+    const formatter = new Intl.DateTimeFormat('en-PH', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+    })
+
+    // Full timestamp: convert to the viewer's local timezone.
+    if (value.length > 10 || value.includes('T')) {
+        const parsed = new Date(value)
+        if (Number.isNaN(parsed.getTime())) {
+            return value
+        }
+        return formatter.format(parsed)
+    }
+
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
 
     if (!match) {
         return value
@@ -28,11 +47,7 @@ export function formatCalendarDate(value: string): string {
         return value
     }
 
-    return new Intl.DateTimeFormat('en-PH', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-    }).format(date)
+    return formatter.format(date)
 }
 
 /**

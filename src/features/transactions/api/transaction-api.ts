@@ -13,6 +13,40 @@ export interface TransactionFilters {
   page_size?: number
 }
 
+/**
+ * `GET /transactions/export.csv` — downloads the CSV export for an inclusive
+ * date range (omit both bounds for all transactions).
+ */
+export async function exportTransactionsCsv(
+  from: string | null,
+  to: string | null,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const query = new URLSearchParams()
+  if (from) {
+    query.set("from", from)
+  }
+  if (to) {
+    query.set("to", to)
+  }
+  const suffix = query.toString()
+  const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000/api/v1").replace(/\/+$/, "")
+
+  const response = await fetch(
+    `${apiBaseUrl}/transactions/export.csv${suffix ? `?${suffix}` : ""}`,
+    { signal, credentials: "include" },
+  )
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}))
+    const message =
+      (payload as Record<string, unknown>).message ?? "CSV export failed"
+    throw new ApiError(message as string, response.status)
+  }
+
+  return response.blob()
+}
+
 export interface PaginatedTransactions {
   data: Transaction[]
   meta: PaginationMeta

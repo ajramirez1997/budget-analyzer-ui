@@ -30,6 +30,8 @@ import { cn } from "@/lib/utils"
 import { CategoryIcon } from "@/components/shared/category-icon"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
 import { UpcomingRecurringStrip } from "@/features/dashboard/components/upcoming-recurring-strip"
+import { NearbyDealsCard } from "@/features/price-watch/components/nearby-deals-card"
+import { AiInsightsCard } from "@/features/reports/components/ai-insights-card"
 import type {
   Budget,
   DashboardRange,
@@ -317,6 +319,12 @@ export function DashboardPage() {
 
       {/* Recurring rules due soon (or overdue), shown above recent activity. */}
       <UpcomingRecurringStrip />
+
+      {/* Anonymized nearby-shopper price deals (hidden when quiet). */}
+      <NearbyDealsCard />
+
+      {/* AI-generated spending insights for the active budget. */}
+      <AiInsightsCard budgetId={budgetId ?? budget?.id ?? null} />
 
       <Card className="gap-5">
         <CardHeader className="sm:flex-row sm:items-center sm:justify-between">

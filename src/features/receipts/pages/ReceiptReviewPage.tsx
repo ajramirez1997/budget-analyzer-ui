@@ -48,9 +48,10 @@ import {
   useReceiptFormOptions,
   useReceipt,
 } from "@/features/receipts/hooks/use-receipts"
+import { useItemPriceHistories } from "@/features/transactions/hooks/use-item-price-histories"
 import { useCsrfToken } from "@/features/auth/hooks/use-csrf-token"
 import { ApiError } from "@/lib/api/client"
-import { formatMoney } from "@/lib/format"
+import { formatCalendarDate, formatMoney } from "@/lib/format"
 import { PAYMENT_METHODS } from "@/lib/payment-methods"
 import { RECEIPT_STAGES, receiptStage } from "@/features/receipts/lib/receipt-status"
 import {
@@ -86,6 +87,10 @@ const itemTotalInCents = (item: ReviewItem) => {
 
   return Number.isFinite(total) ? Math.round(total * 100) : 0
 }
+
+// Key for price history: whitespace-collapsed, lowercased names — the same
+// rule the manual expense form and the price-history endpoint use.
+const normalizeItemName = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase()
 
 const itemTotal = (item: ReviewItem) => itemTotalInCents(item) / 100
 
@@ -447,6 +452,14 @@ function ReceiptReviewForm({
   const [formError, setFormError] = useState("")
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
   const [duplicateBlocked, setDuplicateBlocked] = useState(false)
+
+  // Prior prices for the scanned items (same source the manual form uses) —
+  // catches OCR misreads and real price hikes before confirming.
+  const itemNames = useMemo(
+    () => formData.items.map((item) => normalizeItemName(item.name)),
+    [formData.items],
+  )
+  const { histories } = useItemPriceHistories(itemNames)
 
   const errorFor = (field: string) => fieldErrors[field]?.[0]
 
@@ -831,6 +844,7 @@ function ReceiptReviewForm({
                       item={item}
                       index={index}
                       currency={currency}
+                      history={histories[normalizeItemName(item.name)] ?? []}
                       errorFor={(field) => errorFor(`items.${index}.${field}`)}
                       onChange={(next) =>
                         updateItems(
@@ -1064,6 +1078,7 @@ function ReviewItemFields({
   item,
   index,
   currency,
+  history,
   errorFor,
   onChange,
   onRemove,
@@ -1071,6 +1086,11 @@ function ReviewItemFields({
   item: ReviewItem
   index: number
   currency: string
+  history: Array<{
+    merchant_name: string | null
+    unit_price: string
+    transaction_date: string
+  }>
   errorFor: (field: "name" | "quantity" | "unit_price") => string | undefined
   onChange: (item: ReviewItem) => void
   onRemove: () => void
@@ -1137,8 +1157,29 @@ function ReviewItemFields({
           <Trash2 aria-hidden="true" />
         </Button>
       </div>
-      <div className="border-t border-border pt-3 text-right text-xs font-medium text-muted-foreground">
-        Line total: {formatMoney(itemTotal(item), currency)}
+      <div className="grid gap-2 border-t border-border pt-3 text-xs">
+        <p className="text-right font-medium text-muted-foreground">
+          Line total: {formatMoney(itemTotal(item), currency)}
+        </p>
+        {history.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {history.slice(0, 3).map((entry, historyIndex) => (
+              <span
+                key={`${entry.merchant_name ?? "merchant"}-${historyIndex}`}
+                className="rounded-md border border-border bg-muted/40 px-2 py-1"
+              >
+                {entry.merchant_name ?? "Unspecified merchant"}:{" "}
+                {formatMoney(entry.unit_price, currency)}{" "}
+                <span className="text-muted-foreground">
+                  · {formatCalendarDate(entry.transaction_date)}
+                </span>
+              </span>
+            ))}
+            <span className="self-center text-muted-foreground">
+              — check the scanned price against these
+            </span>
+          </div>
+        )}
       </div>
     </fieldset>
   )

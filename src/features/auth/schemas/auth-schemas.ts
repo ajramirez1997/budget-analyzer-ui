@@ -34,11 +34,25 @@ export const loginSchema = z.object({
   password: loginPasswordSchema,
 })
 
-export const registerSchema = z.object({
-  name: nameSchema,
-  email: emailSchema,
-  password: newPasswordSchema,
-})
+export const registerSchema = z
+  .object({
+    name: nameSchema,
+    email: emailSchema,
+    password: newPasswordSchema,
+    confirmPassword: z.string().min(1, { message: "Confirm your password" }),
+    ageConfirmed: z
+      .boolean()
+      .refine((value) => value, { message: "You must confirm you are at least 18 years old" }),
+    termsAccepted: z
+      .boolean()
+      .refine((value) => value, {
+        message: "You must accept the Terms of Service and Privacy Policy",
+      }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  })
 
 export const profileSchema = z.object({
   name: nameSchema,

@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CategoryIcon } from "@/components/shared/category-icon"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 import { useDeleteTransaction, useTransactions } from "@/features/transactions/hooks/use-transactions"
+import { ExportDialog } from "@/features/transactions/components/export-dialog"
 import { useCsrfToken } from "@/features/auth/hooks/use-csrf-token"
 import { formatCalendarDate, formatMoney } from "@/lib/format"
 
@@ -61,12 +62,15 @@ export function TransactionsPage() {
             Keep every purchase accounted for
           </p>
         </div>
-        <Button asChild className="w-full sm:w-auto">
-          <Link to="/transactions/new">
-            <Plus aria-hidden="true" />
-            Add expense
-          </Link>
-        </Button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <ExportDialog />
+          <Button asChild className="w-full sm:w-auto">
+            <Link to="/transactions/new">
+              <Plus aria-hidden="true" />
+              Add expense
+            </Link>
+          </Button>
+        </div>
       </header>
 
       <Card className="gap-0 overflow-hidden py-0">
